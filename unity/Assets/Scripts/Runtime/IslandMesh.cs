@@ -10,15 +10,17 @@ namespace Untitled
         readonly List<Vector3> normals = new List<Vector3>();
         readonly List<int> indices = new List<int>();
         readonly List<Color> colors = new List<Color>();
+        readonly List<Vector2> uv = new List<Vector2>();
         readonly List<Vector2> breeze = new List<Vector2>();
 
         public int Count { get { return vertices.Count; } }
 
-        public void Vertex(Vector3 position, Vector3 normal, Color color, float wind = 0f, float phase = 0f)
+        public void Vertex(Vector3 position, Vector3 normal, Color color, float wind = 0f, float phase = 0f, Vector2 texcoord = default)
         {
             vertices.Add(position);
             normals.Add(normal);
             colors.Add(color);
+            uv.Add(texcoord);
             breeze.Add(new Vector2(wind, phase));
         }
 
@@ -27,6 +29,19 @@ namespace Untitled
             indices.Add(a);
             indices.Add(b);
             indices.Add(c);
+        }
+
+        public void LeafCard(Vector3 center, Vector3 right, Vector3 up, Color shade, Color tip, float wind)
+        {
+            int first = Count;
+            float phase = center.x * 0.45f + center.z * 0.32f;
+            Vector3 normal = (Vector3.Cross(right, up).normalized + Vector3.up).normalized;
+            Vertex(center - right - up, normal, shade, wind * 0.4f, phase, Vector2.zero);
+            Vertex(center + right - up, normal, shade, wind * 0.4f, phase, Vector2.right);
+            Vertex(center + right + up, normal, tip, wind, phase, Vector2.one);
+            Vertex(center - right + up, normal, tip, wind, phase, Vector2.up);
+            Triangle(first, first + 1, first + 2);
+            Triangle(first, first + 2, first + 3);
         }
 
         public void Stamp(Shape shape, Vector3 position, Quaternion rotation, Vector3 scale, Color color, float wind = 0f)
@@ -51,6 +66,7 @@ namespace Untitled
             mesh.SetVertices(vertices);
             mesh.SetTriangles(indices, 0);
             mesh.SetColors(colors);
+            mesh.SetUVs(0, uv);
             mesh.SetUVs(1, breeze);
             if (recalculateNormals) mesh.RecalculateNormals();
             else mesh.SetNormals(normals);

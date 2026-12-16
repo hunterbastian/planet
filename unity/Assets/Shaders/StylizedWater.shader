@@ -7,26 +7,34 @@ Shader "Untitled/Stylized Water"
     }
     SubShader
     {
-        Tags { "Queue"="Geometry+10" "RenderType"="Opaque" }
+        Tags { "Queue"="AlphaTest+10" "RenderType"="Opaque" }
         Pass
         {
+            Tags { "LightMode"="ForwardBase" }
             CGPROGRAM
             #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #include "UnityCG.cginc"
+            #include "AutoLight.cginc"
 
             sampler2D _Heights;
             float4 _MapSize;
 
-            struct Varyings { float4 position : SV_POSITION; float2 surface : TEXCOORD0; };
+            struct Varyings
+            {
+                float4 pos : SV_POSITION;
+                float3 world : TEXCOORD0;
+                SHADOW_COORDS(1)
+            };
 
             Varyings vert(appdata_base v)
             {
                 Varyings o;
-                o.position = UnityObjectToClipPos(v.vertex);
-                float3 p = mul(unity_ObjectToWorld, v.vertex).xyz;
-                o.surface = float2(-p.x, p.z);
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                TRANSFER_SHADOW(o);
                 return o;
             }
 
@@ -47,26 +55,27 @@ Shader "Untitled/Stylized Water"
 
             half4 frag(Varyings i) : SV_Target
             {
-                float2 p = i.surface;
+                float2 p = float2(-i.world.x, i.world.z);
                 float2 uv = p / _MapSize.x + 0.5;
                 float d = max(0.0, 4.2 - tex2D(_Heights, (uv * (_MapSize.y - 1.0) + 0.5) / _MapSize.y).r * 8.4);
                 float t = _Time.y;
-                float current = waveNoise(p * 0.25 + float2(t * 0.06, 0));
-                float ripple = sin(p.x * 0.8 + p.y * 3.85 + current * 5.5 - t * 1.25);
-                float crosswave = sin(-p.x * 0.92 + p.y * 1.8 + current * 3.1 + t * 0.78);
-                half3 color = lerp(half3(0.29,0.80,0.74), half3(0.09,0.49,0.60), smoothstep(0.12, 3.75, d));
-                color = lerp(color, half3(0.063,0.365,0.522), smoothstep(19.0, 39.0, length(p * float2(0.94, 1))));
-                color *= 0.96 + 0.08 * current + 0.012 * (ripple + crosswave);
-                float wave = 0.5 + 0.5 * sin(d * 16.0 + t * 1.8 + ripple * 0.56 + crosswave * 0.4);
-                float shore = (1 - smoothstep(0.04, 0.23, d)) * 0.7;
-                float rings = smoothstep(0.82, 0.97, wave) * (1 - smoothstep(0.25, 1.32, d));
-                rings *= 0.44 + 0.56 * smoothstep(-0.68, 0.7, crosswave);
-                float shimmer = waveNoise(p * float2(0.63, 1.27) + float2(2.7, t * 0.19));
-                float glint = smoothstep(0.78, 0.99, ripple) * smoothstep(0.57, 0.88, shimmer);
-                color = lerp(color, half3(0.93,1,0.95), min(0.9, shore + rings * 0.62 + glint * 0.25));
+                float current = waveNoise(p * 0.31 + float2(t * 0.07, -t * 0.05));
+                float chop = waveNoise(float2(p.x + p.y * 0.29, p.y) * float2(1.26, 2.9) + current * 1.9 + float2(-t * 0.22, t * 0.63));
+                float caps = waveNoise(float2(p.x - p.y * 0.31, p.y) * float2(2.1, 3.8) + float2(t * 0.17, -t * 0.29));
+                float gleam = waveNoise(p * 0.56 + float2(-t * 0.13, t * 0.21));
+                half3 color = lerp(half3(0.35,0.83,0.74), half3(0.085,0.54,0.59), smoothstep(0.12, 2.8, d));
+                float offshore = smoothstep(0.95, 3.85, d) * smoothstep(14.0, 32.0, length(p));
+                color = lerp(color, half3(0.055,0.225,0.31), offshore);
+                color *= 0.85 + 0.19 * current + 0.13 * chop;
+                float foam = (1 - smoothstep(0.035, 0.27 + current * 0.14, d)) * (0.34 + 0.34 * chop);
+                float glint = smoothstep(0.64, 0.9, chop) * smoothstep(0.35, 0.82, caps * 0.65 + gleam * 0.35);
+                float caustics = smoothstep(0.48, 0.61, caps) * (1 - smoothstep(0.61, 0.68, caps)) * (1 - smoothstep(0.2, 2.1, d));
+                color = lerp(color, half3(0.82,0.96,0.95), saturate(foam + glint * (0.47 + offshore * 0.24) + caustics * 0.12));
                 #ifndef UNITY_COLORSPACE_GAMMA
                 color = GammaToLinearSpace(color);
                 #endif
+                UNITY_LIGHT_ATTENUATION(light, i, i.world);
+                color *= lerp(0.52, 1.0, light);
                 return half4(color, 1);
             }
             ENDCG

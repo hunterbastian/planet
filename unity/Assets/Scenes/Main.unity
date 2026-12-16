@@ -108,8 +108,8 @@ Light:
   serializedVersion: 10
   m_Type: 1
   m_Shape: 0
-  m_Color: {r: 1, g: 0.94, b: 0.84, a: 1}
-  m_Intensity: 1.28
+  m_Color: {r: 1, g: 0.95, b: 0.85, a: 1}
+  m_Intensity: 1.36
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -118,7 +118,7 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.78
+    m_Strength: 0.87
     m_Bias: 0.05
     m_NormalBias: 0.27
     m_NearPlane: 0.2
@@ -168,6 +168,7 @@ MonoBehaviour:
   sun: {fileID: 202}
   terrainShader: {fileID: 4800000, guid: ff178ba7f5bf40089f93a224821f8b02, type: 3}
   waterShader: {fileID: 4800000, guid: d3dc858120a14dada618f9ea04c31e95, type: 3}
+  canopyShader: {fileID: 4800000, guid: 1d565f6030184797b529cdf700cb7776, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
