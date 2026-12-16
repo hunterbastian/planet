@@ -1,4 +1,4 @@
-# untitled — Unity
+# planet — Unity
 
 Open this folder in **Unity 2022.3.62f1**, open `Assets/Scenes/Main.unity`, and press Play. This is the Unity version; the browser prototype in the repository root is a reference.
 

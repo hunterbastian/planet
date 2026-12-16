@@ -148,7 +148,7 @@ namespace Untitled
             GUI.matrix = Matrix4x4.TRS(new Vector3(safe.xMin, Screen.height - safe.yMax, 0), Quaternion.identity, Vector3.one * scale);
             float width = safe.width / scale, height = safe.height / scale;
             GUI.Label(new Rect(22, 17, 155, 18), "·  FIELD NOTES  01", eyebrow);
-            GUI.Label(new Rect(20, 29, 180, 50), "untitled", title);
+            GUI.Label(new Rect(20, 29, 180, 50), "planet", title);
             if (height >= 375) GUI.Label(new Rect(23, 83, 180, 20), "a small island to wander", subtitle);
             GUI.Label(new Rect(23, height - 43, Mathf.Max(0, width - 125), 25),
                 Application.isMobilePlatform ? "Tap to walk   ·   Pinch to zoom" : "WASD / arrows   ·   Click to walk   ·   Scroll to zoom", hint);
