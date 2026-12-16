@@ -72,7 +72,7 @@ namespace Untitled
 
             view = islandCamera.gameObject.AddComponent<TopDownCamera>();
             view.Initialize(islandCamera);
-            var player = Group("Explorer", transform).gameObject.AddComponent<PlayerController>();
+            var player = Group("Blob player", transform).gameObject.AddComponent<PlayerController>();
             player.Initialize(this, map, ground, view, land);
             view.Follow(player.transform);
         }

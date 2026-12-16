@@ -6,19 +6,17 @@ namespace Untitled
     public sealed class PlayerController : MonoBehaviour
     {
         readonly List<IslandPoint> noPath = new List<IslandPoint>();
-        readonly Transform[] shoes = new Transform[2], arms = new Transform[2], hands = new Transform[2];
         IslandMap map;
         IslandPoint position;
         MeshCollider ground;
         TopDownCamera view;
-        Transform figure, torso, marker;
+        Transform blob, marker;
         MeshFilter markerFilter;
-        IslandMesh.Shape body;
         UntitledBootstrap game;
         Material material;
         List<IslandPoint> path;
         int waypoint;
-        float walked, arrival;
+        float rollPhase, bounce, arrival;
         int finger = -1;
         bool tracking;
         Vector2 pointer;
@@ -30,42 +28,27 @@ namespace Untitled
             ground = collider;
             view = camera;
             material = palette;
-            body = IslandMesh.Shape.Round(1, false);
             path = noPath;
             position = IslandMap.Spawn;
             transform.position = IslandSpace.Ground(map, position);
-            figure = host.Group("Explorer figure", transform);
-            figure.localRotation = Quaternion.Euler(0, -30f, 0);
-            torso = host.Group("Body and hat", figure);
-            const uint moss = 0x285a52, skin = 0xf2b687, hat = 0xedb86b, trim = 0xb55341, boot = 0x362d3b;
-            for (int i = 0; i < 2; i++)
-            {
-                float x = i == 0 ? -0.14f : 0.14f;
-                shoes[i] = Part(figure, "Boot", boot, x, 0.11f, 0.036f, 0.097f, 0.11f, 0.15f);
-                arms[i] = Part(figure, "Sleeve", moss, x * 1.9f, 0.45f, 0f, 0.08f, 0.18f, 0.08f);
-                hands[i] = Part(figure, "Hand", skin, x * 2.02f, 0.31f, 0f, 0.054f, 0.061f, 0.055f);
-            }
-            Part(torso, "Jacket", moss, 0, 0.43f, 0, 0.23f, 0.31f, 0.16f);
-            Part(torso, "Backpack", 0xb86b45, 0, 0.44f, -0.185f, 0.17f, 0.22f, 0.12f);
-            Part(torso, "Head", skin, 0, 0.78f, 0.035f, 0.178f, 0.18f, 0.17f);
-            Part(torso, "Eye", boot, -0.061f, 0.79f, 0.187f, 0.016f, 0.019f, 0.012f);
-            Part(torso, "Eye", boot, 0.061f, 0.79f, 0.187f, 0.016f, 0.019f, 0.012f);
-            Part(torso, "Hat brim", hat, 0, 0.894f, 0.028f, 0.29f, 0.046f, 0.26f);
-            Part(torso, "Hat band", trim, 0, 0.935f, 0.028f, 0.184f, 0.057f, 0.174f);
-            Part(torso, "Hat crown", hat, 0, 0.99f, 0.028f, 0.172f, 0.102f, 0.165f);
+            blob = host.Group("Squishy body", transform);
+            blob.localRotation = Quaternion.Euler(0, -18f, 0);
+            Part("Blob body", IslandMesh.Shape.Round(3, false), 0xffa387,
+                new Vector3(0, 0.35f, 0), new Vector3(0.46f, 0.36f, 0.41f), true);
+            var eye = IslandMesh.Shape.Round(1, false);
+            var eyeSize = new Vector3(0.044f, 0.055f, 0.034f);
+            Part("Left eye", eye, 0x26283a, new Vector3(-0.125f, 0.50f, 0.353f), eyeSize, false);
+            Part("Right eye", eye, 0x26283a, new Vector3(0.125f, 0.50f, 0.353f), eyeSize, false);
             marker = host.Group("Walking destination", host.transform);
             RebuildMarker(position);
             marker.gameObject.SetActive(false);
         }
 
-        Transform Part(Transform parent, string name, uint rgb, float x, float y, float z, float w, float h, float d)
+        void Part(string name, IslandMesh.Shape source, uint rgb, Vector3 center, Vector3 size, bool castsShadow)
         {
             var shape = new IslandMesh();
-            shape.Stamp(body, Vector3.zero, Quaternion.identity, new Vector3(w, h, d), UntitledBootstrap.Tint(rgb));
-            var part = game.Group(name, parent);
-            part.localPosition = new Vector3(x, y, z);
-            game.Attach(part, game.Keep(shape.Build(name)), material, true);
-            return part;
+            shape.Stamp(source, center, Quaternion.identity, size, UntitledBootstrap.Tint(rgb));
+            game.Attach(game.Group(name, blob), game.Keep(shape.Build(name)), material, castsShadow);
         }
 
         void RebuildMarker(IslandPoint destination)
@@ -212,22 +195,19 @@ namespace Untitled
         void Animate(IslandPoint before, float dt)
         {
             float moved = Mathf.Sqrt(before.DistanceSquared(position));
-            if (moved > 0.0001f)
+            bool moving = moved > 0.0001f;
+            if (moving)
             {
-                walked += moved * 4.35f;
+                rollPhase = Mathf.Repeat(rollPhase + moved * 4.35f, Mathf.PI * 2f);
                 var direction = new Vector3(before.X - position.X, 0, position.Z - before.Z);
-                figure.localRotation = Quaternion.Slerp(figure.localRotation, Quaternion.LookRotation(direction), 1f - Mathf.Exp(-dt * 16f));
+                blob.localRotation = Quaternion.Slerp(blob.localRotation, Quaternion.LookRotation(direction), 1f - Mathf.Exp(-dt * 16f));
             }
-            float sway = moved > 0.0001f ? Mathf.Sin(walked) : 0f;
-            for (int i = 0; i < 2; i++)
-            {
-                float swing = i == 0 ? sway : -sway;
-                float x = i == 0 ? -0.14f : 0.14f;
-                shoes[i].localPosition = new Vector3(x, 0.11f + Mathf.Max(0f, swing) * 0.10f, 0.036f + swing * 0.15f);
-                arms[i].localPosition = new Vector3(x * 1.9f, 0.45f, -swing * 0.08f);
-                hands[i].localPosition = new Vector3(x * 2.02f, 0.31f, -swing * 0.13f);
-            }
-            torso.localPosition = Vector3.up * (Mathf.Abs(sway) * 0.06f);
+            bounce = Mathf.Lerp(bounce, moving ? 1f : 0f, 1f - Mathf.Exp(-dt * 13f));
+            float lift = (0.5f - 0.5f * Mathf.Cos(rollPhase)) * bounce;
+            float stretch = 1f + lift * 0.16f - bounce * 0.08f;
+            float spread = 1f / Mathf.Sqrt(stretch);
+            blob.localScale = new Vector3(spread, stretch, spread);
+            blob.localPosition = Vector3.up * (lift * 0.085f);
         }
     }
 }
