@@ -6,8 +6,8 @@ namespace Untitled
 {
     static class Foliage
     {
-        static readonly Color[] Leaves = Palette(0x315e36, 0x4c7537, 0x58883d, 0x689442, 0x7c9f40, 0xa7b94e);
-        static readonly Color[] Shrubs = Palette(0x446e3b, 0x5f8839, 0x79953f, 0x8ca548);
+        static readonly Color[] Leaves = Palette(0x49873a, 0x66a737, 0x8dbd43, 0x6b9e30, 0xa4c94d);
+        static readonly Color[] Shrubs = Palette(0x2c6337, 0x43782f, 0x5a883a, 0x4a752d);
         static readonly Color[] Grasses = Palette(0x6e953c, 0x8ba849, 0xaac05b, 0x5d8739, 0x3d6d35);
         static readonly Color[] Flowers = Palette(0xffffe8, 0xe9e9ba, 0xf4f2cc);
         static readonly Color[] PondFlowers = Palette(0xfa7b3d, 0xe6533d, 0xffd17a);
@@ -16,7 +16,7 @@ namespace Untitled
 
         static Color[] Palette(params uint[] values) { return Array.ConvertAll(values, UntitledBootstrap.Tint); }
 
-        public static void Build(UntitledBootstrap game, IslandMap map, Material land, Material meadow)
+        public static void Build(UntitledBootstrap game, IslandMap map, Material land, Material meadow, Material canopy)
         {
             var random = new System.Random(49838);
             var noise = new IslandNoise(0);
@@ -40,6 +40,22 @@ namespace Untitled
                 mesh.Stamp(shape, IslandSpace.World(x, y, z), Turn(), scale, tint, wind);
             }
 
+            void Cluster(float x, float y, float z, float size, Color tint, int cards)
+            {
+                Vector3 center = IslandSpace.World(x, y, z);
+                float start = Rand() * Mathf.PI * 2f;
+                for (int j = 0; j < cards; j++)
+                {
+                    float a = start + j * 2.4f;
+                    var outwards = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    Vector3 right = Vector3.Cross(outwards, Vector3.up);
+                    Vector3 up = Vector3.up * (0.22f + Rand() * 0.41f) + outwards * 0.73f;
+                    float width = size * (0.56f + Rand() * 0.32f);
+                    crowns.LeafCard(center + outwards * size * 0.34f + Vector3.up * (Rand() - 0.5f) * size * 0.58f,
+                        right * width, up * width, tint * 0.58f, tint, 0.085f * size);
+                }
+            }
+
             for (int i = 0; i < 920 && forest.Count < 62; i++)
             {
                 float x = (Rand() - 0.5f) * 41f, z = (Rand() - 0.5f) * 39f, y = map.Height(x, z);
@@ -54,13 +70,14 @@ namespace Untitled
                 forest.Add(point);
                 map.AddObstacle(new IslandObstacle(point, 0.25f * scale));
                 Place(wood, detail, x, y + 0.78f * scale, z, new Vector3(0.17f, 0.92f, 0.17f) * scale, UntitledBootstrap.Tint(0x795a39));
-                for (int j = 0; j < 8; j++)
+                for (int j = 0; j < 11; j++)
                 {
-                    float angle = j * 2.4f, radius = j == 7 ? 0f : (0.53f + Rand() * 0.43f) * scale;
-                    float size = (0.64f + Rand() * 0.48f) * scale;
-                    Place(crowns, tree, x + Mathf.Cos(angle) * radius, y + (1.40f + j * 0.14f) * scale, z + Mathf.Sin(angle) * radius,
-                        new Vector3(size, size * (0.77f + Rand() * 0.27f), size * (0.80f + Rand() * 0.3f)),
-                        j == 7 ? Leaves[5] : Leaves[(j + random.Next(3)) % 5], 0.055f * size);
+                    float angle = j * 2.4f;
+                    float radius = (0.92f - j * 0.065f + Rand() * 0.22f) * scale;
+                    float size = (0.64f + Rand() * 0.47f) * scale;
+                    Color color = Pick(Leaves) * Mathf.Lerp(0.61f, 1f, j / 10f);
+                    Cluster(x + Mathf.Cos(angle) * radius, y + (1.23f + j * 0.128f) * scale,
+                        z + Mathf.Sin(angle) * radius, size, color, 8);
                 }
             }
 
@@ -71,21 +88,38 @@ namespace Untitled
                     || new IslandPoint(x, z).DistanceSquared(IslandMap.Spawn) < 5.76f
                     || noise.Sample(x * 0.33f, z * 0.34f) < 0.39f) continue;
                 float size = 0.23f + Rand() * 0.26f;
-                for (int j = 0; j < 3; j++)
-                    Place(crowns, detail, x + (Rand() - 0.5f) * size * 1.9f, y + size * (0.48f + Rand() * 0.58f),
-                        z + (Rand() - 0.5f) * size * 1.9f, new Vector3(size, size * 0.75f, size), Pick(Shrubs), 0.035f);
+                for (int j = 0; j < 4; j++)
+                    Cluster(x + (Rand() - 0.5f) * size * 1.65f, y + size * (0.37f + Rand() * 0.56f),
+                        z + (Rand() - 0.5f) * size * 1.65f, size, Pick(Shrubs), 5);
+                if (Rand() < 0.31f)
+                    for (int j = 0; j < 6; j++)
+                    {
+                        Vector2 offset = new Vector2(Rand() - 0.5f, Rand() - 0.5f) * size * 1.85f;
+                        Place(flowers, detail, x + offset.x, y + size * (0.73f + Rand() * 0.34f), z + offset.y,
+                            Vector3.one * (0.024f + Rand() * 0.023f), Pick(PondFlowers), 0.03f);
+                    }
             }
 
-            for (int i = 0; i < 11600; i++)
+            for (int i = 0; i < 19500; i++)
             {
                 float x = (Rand() - 0.5f) * 43f, z = (Rand() - 0.5f) * 41f, y = map.Height(x, z);
-                if (y < 0.84f || y > 4.65f || noise.Sample(x * 0.24f + 4f, z * 0.26f) < 0.27f || map.Slope(x, z) > 0.82f) continue;
+                float edge = noise.Sample(x * 0.79f + 4f, z * 0.84f);
+                if (y < 0.92f - 0.47f * edge || y > 4.65f || noise.Sample(x * 0.24f + 4f, z * 0.26f) < 0.29f || map.Slope(x, z) > 0.82f) continue;
                 float size = 0.16f + Rand() * 0.22f;
                 Place(grass, tuft, x, y - 0.018f, z, Vector3.one * size, Pick(Grasses), 0.10f * size);
-                bool bank = IslandMap.PondDistance(x, z) < 1.32f;
-                if (Rand() >= (bank ? 0.27f : 0.076f)) continue;
+                bool bank = IslandMap.PondDistance(x, z) < 1.43f;
+                float patch = noise.Sample(x * 0.67f, z * 0.63f);
+                if (Rand() >= (bank ? 0.30f + patch * 0.32f : 0.06f + 0.55f * patch * patch)) continue;
                 float bloom = 0.035f + Rand() * 0.045f;
-                Place(flowers, detail, x, y + size * 0.52f, z, new Vector3(bloom, 0.56f * bloom, bloom), Pick(bank ? PondFlowers : Flowers), 0.032f);
+                float h = y + size * 0.42f;
+                Color petal = Pick(bank ? PondFlowers : Flowers);
+                for (int j = 0; j < 5; j++)
+                {
+                    float a = j * Mathf.PI * 0.4f;
+                    Place(flowers, detail, x + Mathf.Cos(a) * bloom * 0.47f, h, z + Mathf.Sin(a) * bloom * 0.47f,
+                        new Vector3(bloom * 0.42f, bloom * 0.18f, bloom * 0.42f), petal, 0.018f);
+                }
+                Place(flowers, detail, x, h + bloom * 0.1f, z, Vector3.one * bloom * 0.26f, UntitledBootstrap.Tint(0xe8ba56), 0.018f);
             }
 
             for (int i = 0; i < 680; i++)
@@ -117,12 +151,47 @@ namespace Untitled
             }
 
             game.Draw("Tree trunks", wood, land, true);
-            game.Draw("Forest and shrubs", crowns, meadow, true);
+            game.Draw("Forest and shrubs", crowns, canopy, true);
             game.Draw("Meadow grass", grass, meadow, false);
             game.Draw("Wildflowers and cattails", flowers, meadow, false);
             game.Draw("Coastal rocks", shore, land, true);
             game.Draw("Beach pebbles", pebbles, land, false);
             ButterflyFlight.Build(game, map, land);
+        }
+
+        internal static Texture2D LeafTexture()
+        {
+            const int size = 192;
+            var pixels = new Color32[size * size];
+            var random = new System.Random(2713);
+            float Rand() => (float)random.NextDouble();
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(183, 190, 153, 0);
+            for (int i = 0; i < 122; i++)
+            {
+                float angle = Rand() * Mathf.PI * 2f, radius = Mathf.Sqrt(Rand()) * 72f;
+                var center = new Vector2(size / 2f + radius * Mathf.Cos(angle), size / 2f + radius * 0.89f * Mathf.Sin(angle));
+                float tilt = angle + (Rand() - 0.5f) * 3.6f;
+                var forward = new Vector2(Mathf.Cos(tilt), Mathf.Sin(tilt));
+                var side = new Vector2(-forward.y, forward.x);
+                float length = 8f + Rand() * 13f, width = length * (0.31f + Rand() * 0.2f), tone = 0.56f + Rand() * 0.36f;
+                for (int y = Mathf.Max(0, (int)(center.y - length)); y <= Mathf.Min(size - 1, (int)(center.y + length)); y++)
+                for (int x = Mathf.Max(0, (int)(center.x - length)); x <= Mathf.Min(size - 1, (int)(center.x + length)); x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f) - center;
+                    float u = Vector2.Dot(p, forward) / length, v = Vector2.Dot(p, side) / width;
+                    float outline = Mathf.Pow(Mathf.Max(0f, 1f - u * u), 0.78f) * (0.89f + 0.11f * Mathf.Cos(u * 23f));
+                    if (Mathf.Abs(v) >= outline) continue;
+                    float value = tone + 0.11f * u - 0.12f * v + 0.09f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(v) * 11f));
+                    byte shade = (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * 255);
+                    pixels[y * size + x] = new Color32(shade, shade, (byte)(shade * 0.89f), 255);
+                }
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true, true) {
+                name = "Leaf clusters", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            return texture;
         }
     }
 }

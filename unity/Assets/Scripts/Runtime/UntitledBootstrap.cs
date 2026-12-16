@@ -11,6 +11,7 @@ namespace Untitled
         [SerializeField] Light sun;
         [SerializeField] Shader terrainShader;
         [SerializeField] Shader waterShader;
+        [SerializeField] Shader canopyShader;
 
         readonly List<Object> assets = new List<Object>();
         TopDownCamera view;
@@ -56,18 +57,23 @@ namespace Untitled
             QualitySettings.shadows = ShadowQuality.All;
             QualitySettings.shadowDistance = 120f;
             QualitySettings.shadowResolution = Application.isMobilePlatform ? ShadowResolution.Medium : ShadowResolution.High;
-            QualitySettings.shadowCascades = 0;
+            QualitySettings.shadowCascades = 2;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.56f, 0.60f, 0.64f);
+            RenderSettings.ambientLight = new Color(0.39f, 0.44f, 0.48f);
             RenderSettings.sun = sun;
 
             var map = new IslandMap();
             var land = Keep(new Material(terrainShader) { name = "Island colors" });
+            var groundMaterial = Keep(new Material(terrainShader) { name = "Painted terrain" });
+            groundMaterial.EnableKeyword("_TERRAIN_DETAIL");
+            groundMaterial.SetTexture("_DetailTex", Keep(TerrainDetail()));
             var meadow = Keep(new Material(terrainShader) { name = "Breeze" });
             meadow.SetFloat("_Wind", 1f);
             var sea = Keep(new Material(waterShader) { name = "Animated shallows" });
-            MeshCollider ground = BuildTerrain(map, land, sea);
-            Foliage.Build(this, map, land, meadow);
+            var canopy = Keep(new Material(canopyShader) { name = "Leaf clusters" });
+            canopy.mainTexture = Keep(Foliage.LeafTexture());
+            MeshCollider ground = BuildTerrain(map, groundMaterial, sea);
+            Foliage.Build(this, map, land, meadow, canopy);
             map.PrepareRoutes();
 
             view = islandCamera.gameObject.AddComponent<TopDownCamera>();
@@ -83,8 +89,8 @@ namespace Untitled
             const int width = IslandMap.Segments + 1;
             var depth = new Color32[width * width];
             var noise = new IslandNoise(0);
-            Color sand = Tint(0xe8ca8a), seabed = Tint(0x679f92), grass = Tint(0x57813a), lightGrass = Tint(0x99b950);
-            Color rock = Tint(0x41454e), lightRock = Tint(0x7d7a75);
+            Color sand = Tint(0xe4c88b), seabed = Tint(0x679f92), grass = Tint(0x497644), lightGrass = Tint(0x90b553);
+            Color rock = Tint(0x252d38), lightRock = Tint(0x666d76);
             for (int z = 0; z < width; z++)
             for (int x = 0; x < width; x++)
             {
@@ -93,11 +99,12 @@ namespace Untitled
                 float grassy = Smooth(0.45f, 1.35f, y + (detail - 0.5f) * 0.28f);
                 float rocky = Smooth(4.1f, 7f, y + (patch - 0.5f) * 1.6f)
                     + (1 - Smooth(4.1f, 7f, y)) * Smooth(0.8f, 1.5f, map.Slope(px, pz)) * Smooth(2.4f, 4.5f, y) * 0.75f;
-                float grain = 0.5f + 0.5f * Mathf.Sin(y * 3.9f + px * 0.57f + pz * 0.39f + patch * 3.2f);
+                float grain = 0.5f + 0.5f * Mathf.Sin(y * 6.7f + px * 1.7f + pz * 0.56f + patch * 5.2f);
                 Color color = Color.Lerp(grass, lightGrass, 0.12f + patch * 0.85f + detail * 0.12f);
                 color = Color.Lerp(sand, color, grassy);
-                color = Color.Lerp(color, Color.Lerp(rock, lightRock, detail * 0.39f + grain * 0.36f), rocky);
+                color = Color.Lerp(color, Color.Lerp(rock, lightRock, detail * 0.32f + grain * 0.44f), rocky);
                 color = Color.Lerp(color, seabed, Smooth(0.05f, 3f, -y)) * (0.88f + detail * 0.22f);
+                color.a = rocky;
                 mesh.Vertex(IslandSpace.World(px, y, pz), Vector3.up, color);
                 byte value = (byte)Mathf.RoundToInt(Mathf.Clamp01((y + 4.2f) / 8.4f) * 255f);
                 depth[z * width + x] = new Color32(value, value, value, 255);
@@ -127,8 +134,33 @@ namespace Untitled
             water.Vertex(new Vector3(-200, 0, 200), Vector3.up, Color.white);
             water.Triangle(0, 1, 2);
             water.Triangle(1, 3, 2);
-            Draw("Ocean and pond", water, sea, false).receiveShadows = false;
+            Draw("Ocean and pond", water, sea, false);
             return collider;
+        }
+
+        static Texture2D TerrainDetail()
+        {
+            const int size = 768;
+            var pixels = new Color32[size * size];
+            var brush = new IslandNoise(28492);
+            for (int z = 0; z < size; z++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (float)size, v = z / (float)size;
+                float moss = brush.Sample(u * 53f, v * 53f);
+                float stipple = brush.Sample(u * 307f, v * 307f);
+                float sand = brush.Sample(u * 410f + 23f, v * 215f);
+                float vein = brush.Sample(u * 316f + stipple * 0.4f, v * 72f);
+                pixels[z * size + x] = new Color32(
+                    (byte)(255f * (moss * 0.71f + stipple * 0.29f)),
+                    (byte)(255f * sand), (byte)(255f * vein), 255);
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true, true) {
+                name = "Moss, sand and slate brushwork", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            return texture;
         }
 
         void OnGUI()
