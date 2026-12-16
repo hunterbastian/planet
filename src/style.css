@@ -1,0 +1,123 @@
+:root {
+  color: #fff6df;
+  background: #105d85;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; }
+p, h1 { margin: 0; }
+[hidden] { display: none !important; }
+
+#game {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+}
+
+#island {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.title, .controls, #status {
+  position: absolute;
+  text-shadow: 0 1px 8px #103646;
+}
+
+.title {
+  top: max(20px, calc(env(safe-area-inset-top) + 10px));
+  left: max(24px, calc(env(safe-area-inset-left) + 12px));
+  pointer-events: none;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.eyebrow span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #eac77b;
+}
+
+.eyebrow b { border-left: 1px solid #fff6df66; padding-left: 0.55em; }
+h1 {
+  margin-top: 0.08em;
+  font: 400 clamp(32px, 5vw, 54px)/0.95 Georgia, serif;
+  letter-spacing: -0.065em;
+}
+
+.subtitle {
+  margin-top: 0.66em;
+  font: italic 14px/1.2 Georgia, serif;
+  color: #fff3dc;
+}
+
+.controls {
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  left: max(24px, calc(env(safe-area-inset-left) + 12px));
+  right: max(22px, calc(env(safe-area-inset-right) + 12px));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+  font-size: 11px;
+}
+
+.controls p {
+  padding: 0.60em 0.82em;
+  border: 1px solid #f2f5dc30;
+  border-radius: 30px;
+  background: #0b354765;
+}
+.controls span { margin: 0 0.28em; color: #ebcd8e; }
+.touch { display: none; }
+
+#view {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #f2f5dc67;
+  border-radius: 50%;
+  color: inherit;
+  background: #0b3547a0;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#view:hover { background: #184954; }
+#view:focus-visible { outline: 2px solid #f4d295; outline-offset: 3px; }
+#status {
+  left: 50%;
+  top: 50%;
+  width: min(86%, 360px);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  line-height: 1.55;
+}
+
+@media (pointer: coarse) {
+  .keyboard { display: none; }
+  .touch { display: block; }
+}
+
+@media (max-height: 440px) {
+  .eyebrow { font-size: 8px; }
+  h1 { font-size: 36px; }
+  .subtitle { display: none; }
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#105d85" />
+    <meta name="description" content="A small island to wander." />
+    <title>untitled</title>
+  </head>
+  <body>
+    <main id="game" aria-label="untitled island game">
+      <canvas id="island" aria-label="Top-down island. Move with WASD, arrow keys, or tap a spot on land."></canvas>
+      <header class="title">
+        <p class="eyebrow"><span></span> FIELD NOTES <b>01</b></p>
+        <h1>untitled</h1>
+        <p class="subtitle">a small island to wander</p>
+      </header>
+      <p id="status" role="status" aria-live="polite">Finding the island…</p>
+      <footer class="controls">
+        <p class="keyboard">WASD / arrows to move <span>·</span> Click to walk <span>·</span> Scroll to zoom</p>
+        <p class="touch">Tap to walk <span>·</span> Pinch to zoom</p>
+        <button id="view" type="button" aria-label="Zoom in" title="Zoom in">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m5-3h6m-3-3v6"/></svg>
+        </button>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
