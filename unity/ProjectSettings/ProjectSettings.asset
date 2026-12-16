@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 26
+  productGUID: 7354c9ef56bd4b87960e98b72ee7dd45
+  companyName: Hunter Bastian
+  productName: untitled
+  bundleVersion: 0.1.0
+  defaultScreenWidth: 1280
+  defaultScreenHeight: 720
+  defaultScreenWidthWeb: 960
+  defaultScreenHeightWeb: 540
+  m_ActiveColorSpace: 1
+  defaultScreenOrientation: 4
+  allowedAutorotateToPortrait: 0
+  allowedAutorotateToPortraitUpsideDown: 0
+  allowedAutorotateToLandscapeRight: 1
+  allowedAutorotateToLandscapeLeft: 1
+  applicationIdentifier:
+    Standalone: com.hunterbastian.untitled
+    iPhone: com.hunterbastian.untitled
+  buildNumber:
+    iPhone: 1
+  iOSArchitecture: 1
+  iOSTargetDevice: 2
+  iOSTargetOSVersionString: 16.0
+  activeInputHandler: 0
